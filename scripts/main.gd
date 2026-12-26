@@ -1,14 +1,18 @@
 extends Node3D
 
 const PLAYER_SCRIPT := preload("res://scripts/player.gd")
+const FINAL_BATTLE_SCRIPT := preload("res://scripts/final_battle.gd")
 const ENVIRONMENTS := [
-	"res://assets/environments/01_plaza_central.glb",
-	"res://assets/environments/02_calle_casas.glb",
-	"res://assets/environments/03_parque.glb",
-	"res://assets/environments/04_taller_trineo.glb",
-	"res://assets/environments/05_callejon_bolsa.glb"
+	"res://assets/environments_ready/01_plaza_central.glb",
+	"res://assets/environments_ready/02_calle_casas.glb",
+	"res://assets/environments_ready/03_parque.glb",
+	"res://assets/environments_ready/04_taller_trineo.glb",
+	"res://assets/environments_ready/05_callejon_bolsa.glb",
+	"res://assets/environments_ready/06_polo_norte.glb"
 ]
-const REINDEER_PATH := "res://assets/characters/reno_3vistas.glb"
+const REINDEER_PATH := "res://assets/characters_ready/reno_3vistas.glb"
+const KRAMPUS_PATH := "res://assets/characters_ready/krampus_3vistas.glb"
+const SANTA_PATH := "res://assets/characters_ready/santa_3vistas.glb"
 const ZONE_SPACING := 12.0
 
 var player: CharacterBody3D
@@ -18,12 +22,17 @@ var hint_label: Label
 var mission_index := 0
 var objective_nodes: Array[Node3D] = []
 var completed_in_mission := 0
+var krampus: Node3D
+var santa: Node3D
+var final_battle: Node3D
+var lives := 3
 var mission_data := [
 	{"title":"Repara las luces de la plaza", "hint":"Acércate a los tres focos dorados y pulsa E.", "count":3},
 	{"title":"Recupera los adornos", "hint":"Busca y recoge las cuatro esferas brillantes en la calle.", "count":4},
 	{"title":"Reúne al reno", "hint":"Encuentra al reno en el parque y pulsa E junto a él.", "count":1},
 	{"title":"Repara el trineo", "hint":"Revisa las tres piezas brillantes junto al taller.", "count":3},
-	{"title":"Encuentra la bolsa de Santa", "hint":"Sigue el callejón y recoge la bolsa roja brillante.", "count":1}
+	{"title":"Encuentra la bolsa de Santa", "hint":"Sigue el callejón y recoge la bolsa roja brillante.", "count":1},
+	{"title":"Rescata a Santa de Krampus", "hint":"Esquiva el hielo de Krampus; acércate a Santa y pulsa E.", "count":1}
 ]
 
 func _ready() -> void:
@@ -36,20 +45,20 @@ func _ready() -> void:
 
 func _build_world() -> void:
 	var floor_mesh := BoxMesh.new()
-	floor_mesh.size = Vector3(72, 0.3, 20)
+	floor_mesh.size = Vector3(84, 0.3, 20)
 	var floor_node := MeshInstance3D.new()
 	floor_node.mesh = floor_mesh
-	floor_node.position = Vector3(28, -0.23, 0)
+	floor_node.position = Vector3(34, -0.23, 0)
 	var snow := StandardMaterial3D.new()
 	snow.albedo_color = Color("b8d4e7")
 	snow.roughness = 0.96
 	floor_node.material_override = snow
 	add_child(floor_node)
 	var floor_body := StaticBody3D.new()
-	floor_body.position = Vector3(28, -0.4, 0)
+	floor_body.position = Vector3(34, -0.4, 0)
 	var floor_collision := CollisionShape3D.new()
 	var box := BoxShape3D.new()
-	box.size = Vector3(72, 0.3, 20)
+	box.size = Vector3(84, 0.3, 20)
 	floor_collision.shape = box
 	floor_body.add_child(floor_collision)
 	add_child(floor_body)
@@ -91,11 +100,12 @@ func _add_zone_marker(index: int) -> void:
 	add_child(lamp)
 
 func _add_background_trees() -> void:
-	for i in range(12):
+	for i in range(14):
 		var x := float(i) * 6.0 - 2.0
 		for side in [-1.0, 1.0]:
 			var tree := MeshInstance3D.new()
-			var cone := ConeMesh.new()
+			var cone := CylinderMesh.new()
+			cone.top_radius = 0.0
 			cone.bottom_radius = 1.0
 			cone.height = 2.8
 			tree.mesh = cone
@@ -194,15 +204,57 @@ func _activate_mission(index: int) -> void:
 	mission_index = index
 	completed_in_mission = 0
 	if index >= mission_data.size():
-		objective_label.text = "¡Encontraste la bolsa de Santa!"
-		progress_label.text = "El portal al Polo Norte está listo. El rescate final queda para la siguiente parte."
-		hint_label.text = "Misión completada."
+		if is_instance_valid(final_battle): final_battle.stop_battle()
+		objective_label.text = "¡Ganaste! Santa está libre"
+		progress_label.text = "La Navidad está a salvo. Gracias por ayudar al Polo Norte."
+		hint_label.text = "FIN  ·  Puedes seguir explorando el Polo Norte."
+		if is_instance_valid(santa): santa.position.y += 0.35
 		return
 	var data: Dictionary = mission_data[index]
-	objective_label.text = "%d/5  ·  %s" % [index + 1, data.title]
+	objective_label.text = "%d/%d  ·  %s" % [index + 1, mission_data.size(), data.title]
 	progress_label.text = "%s  0/%d" % [data.hint, data.count]
 	hint_label.text = "Sigue las luces del camino hasta la siguiente zona."
-	_spawn_objectives(index)
+	if index == 5:
+		_begin_final_battle()
+	else:
+		_spawn_objectives(index)
+
+func _begin_final_battle() -> void:
+	player.global_position = Vector3(60.0, 0.0, 2.1)
+	player.velocity = Vector3.ZERO
+	krampus = _spawn_character(KRAMPUS_PATH, "Krampus", Vector3(62.8, 0.0, -1.3), 1.1)
+	santa = _spawn_character(SANTA_PATH, "SantaRescatable", Vector3(66.0, 0.0, 1.0), 1.0)
+	final_battle = Node3D.new()
+	final_battle.set_script(FINAL_BATTLE_SCRIPT)
+	add_child(final_battle)
+	final_battle.rescue_completed.connect(_on_rescue_completed)
+	final_battle.player_hit.connect(_on_player_hit)
+	final_battle.start_battle(player, krampus.global_position, santa.global_position)
+	progress_label.text = "Vidas: %d  ·  Krampus lanza proyectiles de hielo" % lives
+	hint_label.text = "Muévete para esquivar. Llega al aro azul junto a Santa y pulsa E."
+
+func _spawn_character(path: String, node_name: String, at: Vector3, model_scale: float) -> Node3D:
+	var holder := Node3D.new()
+	holder.name = node_name
+	holder.position = at
+	var packed := load(path) as PackedScene
+	if packed:
+		var model := packed.instantiate() as Node3D
+		model.scale = Vector3.ONE * model_scale
+		holder.add_child(model)
+	add_child(holder)
+	return holder
+
+func _on_player_hit() -> void:
+	lives -= 1
+	if lives <= 0:
+		lives = 3
+		player.global_position = Vector3(60.0, 0.0, 2.1)
+		player.velocity = Vector3.ZERO
+	progress_label.text = "Vidas: %d  ·  esquiva los proyectiles" % lives
+
+func _on_rescue_completed() -> void:
+	_activate_mission(mission_data.size())
 
 func _spawn_objectives(index: int) -> void:
 	var center := float(index) * ZONE_SPACING
@@ -243,6 +295,12 @@ func _spawn_objectives(index: int) -> void:
 
 func _process(_delta: float) -> void:
 	if mission_index >= mission_data.size() or not is_instance_valid(player): return
+	if mission_index == 5:
+		if is_instance_valid(santa) and player.global_position.distance_to(santa.global_position) <= 2.3:
+			hint_label.text = "¡Ya casi! Pulsa E para liberar a Santa."
+		else:
+			hint_label.text = "Esquiva el hielo y llega al aro azul junto a Santa."
+		return
 	var nearest: Node3D = null
 	var nearest_distance := 999.0
 	for node in objective_nodes:

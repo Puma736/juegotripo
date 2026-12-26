@@ -1,6 +1,6 @@
 extends CharacterBody3D
 
-const MODEL_PATH := "res://assets/characters/nino_3vistas.glb"
+const MODEL_PATH := "res://assets/characters_ready/nino_3vistas.glb"
 const SPEED := 4.3
 const GRAVITY := 18.0
 

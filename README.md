@@ -1,27 +1,26 @@
 # Salvando la Navidad
 
-Prototipo 3D en Godot 4.x con GDScript y modelos GLB exportados de Tripo.
+Prototipo de aventura 3D hecho con Godot 4 y GDScript. El niño recorre seis zonas con modelos GLB de Tripo para reconstruir la Navidad y rescatar a Santa.
 
-## Abrir
+## Ejecutar
 
-Abre `project.godot` desde Godot 4.x y ejecuta la escena principal. Godot importará los archivos GLB al abrir el proyecto por primera vez.
+Abre `project.godot` en Godot 4.8 y ejecuta la escena principal. En la primera apertura Godot importará los modelos GLB.
 
 ## Controles
 
-- `WASD` o flechas: mover al niño.
-- `E` o `Espacio`: interactuar con el objetivo dorado más cercano.
-- `Esc`: salir.
+- WASD o flechas: mover al niño.
+- E o Espacio: interactuar y rescatar a Santa.
+- Esc: salir.
 
-## Recorrido incluido
+## Misiones
 
 1. Reparar tres luces de la plaza.
-2. Recoger cuatro adornos en la calle.
-3. Encontrar y reunir al reno en el parque.
-4. Reparar tres piezas del trineo en el taller.
+2. Recuperar cuatro adornos en la calle.
+3. Encontrar al reno en el parque.
+4. Reparar tres piezas del trineo.
 5. Encontrar la bolsa de Santa en el callejón.
+6. En el Polo Norte, esquivar los proyectiles de hielo de Krampus y acercarse a Santa para liberarlo.
 
-El prototipo conecta plaza, calle, parque, taller y callejón en una ruta continua. El nivel del Polo Norte y el rescate final no se incluyen en esta entrega jugable.
+## Animación
 
-## Nota sobre la animación
-
-El GLB del niño es una malla única sin esqueleto ni clips de animación. El prototipo usa movimiento corporal procedural al caminar. Para animar brazos y piernas de forma independiente hace falta un personaje riggeado o una hoja de sprites 2D.
+El modelo GLB del niño es una malla sin esqueleto ni clips. El prototipo le da movimiento procedural de cuerpo al caminar; hace falta un modelo riggeado para animar brazos y piernas por separado.
